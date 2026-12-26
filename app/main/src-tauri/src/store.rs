@@ -15,20 +15,8 @@ fn _get_store(app_handle: &AppHandle) -> Arc<Store<Wry>> {
 pub fn init_default(app_handle: &AppHandle) {
     let store = _get_store(app_handle);
 
-    if !store.has("autostart") {
-        store.set("autostart", true);
-    }
-
-    if !store.has("realclose") {
-        store.set("realclose", false);
-    }
-
     if !store.has("visibility") {
         store.set("visibility", Visibility::Visible as u8);
-    }
-
-    if !store.has("startminimized") {
-        store.set("startminimized", false);
     }
 
     if !store.has("filemanager_menu") {
@@ -47,21 +35,16 @@ pub fn set_file_manager_menu(app_handle: &AppHandle, enabled: bool) {
     _get_store(app_handle).set("filemanager_menu", enabled);
 }
 
-pub fn get_realclose(app_handle: &AppHandle) -> bool {
-    let store = _get_store(app_handle);
-
-    store
-        .get("realclose")
-        .and_then(|json| json.as_bool())
-        .unwrap_or_default()
-}
-
+/// The port same-network transfers arrive on: the `port` setting, else
+/// `OPEN_QUICKSHARE_PORT` (the NixOS module sets it, so that a firewall rule
+/// can name the port), else None for a random free one.
 pub fn get_port(app_handle: &AppHandle) -> Option<u32> {
     let store = _get_store(app_handle);
 
     store
         .get("port")
         .and_then(|json| json.as_u64().map(|v| v as u32))
+        .or_else(|| std::env::var("OPEN_QUICKSHARE_PORT").ok()?.parse().ok())
 }
 
 /// Interface names and/or IPv4 addresses the receiver should listen on
@@ -127,13 +110,4 @@ pub fn get_logging_level(app_handle: &AppHandle) -> Option<String> {
     store
         .get("debug_level")
         .and_then(|json| json.as_str().map(String::from))
-}
-
-pub fn get_startminimized(app_handle: &AppHandle) -> bool {
-    let store = _get_store(app_handle);
-
-    store
-        .get("startminimized")
-        .and_then(|json| json.as_bool())
-        .unwrap_or_default()
 }

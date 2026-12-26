@@ -2138,7 +2138,15 @@ impl InboundRequest<crate::hdl::MigratableStream> {
             Some(_) => std::net::Ipv4Addr::from(ip),
             None => std::net::Ipv4Addr::UNSPECIFIED,
         };
-        let listener = tokio::net::TcpListener::bind((bind_ip, 0)).await?;
+        let listener = match tokio::net::TcpListener::bind((
+            bind_ip,
+            crate::hdl::LAN_UPGRADE_TCP_PORT,
+        ))
+        .await
+        {
+            Ok(listener) => listener,
+            Err(_) => tokio::net::TcpListener::bind((bind_ip, 0)).await?,
+        };
         let port = listener.local_addr()?.port();
 
         // Offer WIFI_LAN over the encrypted BLE channel.

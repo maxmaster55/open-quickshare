@@ -1,200 +1,30 @@
 <template>
-	<div class="flex flex-col w-full h-full bg-green-50 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 max-w-full max-h-full overflow-hidden">
+	<div class="gg app">
 		<ToastNotification />
 		<SettingsModal :vm="vm" @close="settingsOpen = false" />
 		<HistoryModal
 			v-if="historyOpen" :enabled="keepHistory" :open-url="openUrl" :copy-text="writeToClipboard"
 			@close="historyOpen = false" />
 
-		<Heading :vm="vm" :open-url="openUrl" @open-settings="settingsOpen = true" @open-history="historyOpen = true" />
+		<Heading :vm="vm" @open-settings="settingsOpen = true" @open-history="historyOpen = true" />
 
-		<div class="flex-1 flex flex-row">
-			<SideMenu :vm="vm" @invert-visibility="invertVisibility(vm)" @clear-sending="clearSending(vm)" />
+		<SideMenu :vm="vm" @invert-visibility="invertVisibility(vm)" @clear-sending="clearSending(vm)" />
 
-			<div class="flex-1 flex flex-col bg-white dark:bg-neutral-800 w-full max-w-full min-w-0 min-h-full rounded-tl-[3rem] p-6 md:p-12 h-1 overflow-y-scroll">
-				<ContentStatus :vm="vm" @outbound-payload="(el: OutboundPayload) => outboundPayload = el" @discovery-running="discoveryRunning = true;" />
+		<main class="main">
+			<ContentStatus :vm="vm" @outbound-payload="(el: OutboundPayload) => outboundPayload = el" @discovery-running="discoveryRunning = true;" />
 
-				<div
-					v-for="item in displayedItems" :key="item.id" class="w-full rounded-3xl flex flex-row gap-6 p-4 mb-4 bg-green-100 dark:bg-neutral-700"
-					:class="{'cursor-pointer': item.endpoint}" @click="item.endpoint && sendInfo(vm, item.id)">
-					<!-- Loader and image of the device type & pin_code -->
-					<ItemSide :item="item" />
-
-					<!-- Content and state of the transfer -->
-					<div class="flex-1 flex flex-col text-sm min-w-0" :class="{'justify-center': item.state === undefined}">
-						<h4 class="text-base font-medium">
-							{{ item.name === 'Unknown' ? t('unknown_device') : item.name }}
-						</h4>
-
-						<p v-if="item.connecting && !item.state" class="mt-1 text-sm opacity-60">
-							{{ t('connecting') }}
-						</p>
-
-						<div v-if="item.state === 'WaitingForUserConsent'" class="flex-1 flex flex-col justify-between">
-							<p class="mt-4">
-								{{ t('wants_to_share', { what: item.files?.join(', ') ?? item.text_description ?? t('some_files') }) }}
-							</p>
-							<label class="flex items-center gap-2 mt-2 text-xs opacity-70 cursor-pointer select-none" @click.stop>
-								<input v-model="alwaysAccept[item.id]" type="checkbox" class="accent-green-500">
-								{{ t('always_accept') }}
-							</label>
-							<div class="flex flex-row justify-end gap-4 mt-1">
-								<p
-									@click.stop="acceptTransfer(item)" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('accept') }}
-								</p>
-								<p
-									@click.stop="sendCmd(vm, item.id, 'RejectTransfer')" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('decline') }}
-								</p>
-							</div>
-						</div>
-
-						<div v-else-if="['SentIntroduction', 'SendingFiles', 'ReceivingFiles'].includes(item.state ?? 'Initial')">
-							<p class="mt-2" v-if="['SentIntroduction', 'SendingFiles'].includes(item.state ?? 'Initial')">
-								{{ t('sending') }}
-							</p>
-							<p class="mt-2" v-else>
-								{{ t('receiving') }}
-							</p>
-							<p v-for="f in item.files ?? []" :key="f" class="overflow-hidden whitespace-nowrap text-ellipsis">
-								{{ f }}
-							</p>
-							<p v-if="item.total_bytes" class="text-xs opacity-60 mt-1">
-								{{ t('progress_of', { done: fmtBytes(item.ack_bytes ?? 0), total: fmtBytes(item.total_bytes) }) }}<span
-									v-if="rates[item.id] && rates[item.id].speed > 1024"> · {{ t('progress_speed', {
-									speed: fmtBytes(rates[item.id].speed),
-									seconds: Math.max(1, Math.round((item.total_bytes - (item.ack_bytes ?? 0)) / rates[item.id].speed)) }) }}</span>
-							</p>
-							<div class="flex flex-row justify-end gap-4 mt-1">
-								<p
-									@click.stop="sendCmd(vm, item.id, 'CancelTransfer')" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('cancel') }}
-								</p>
-							</div>
-						</div>
-
-						<div v-else-if="item.state === 'Finished'">
-							<p class="mt-2">
-								{{ t((item.outbound ? 'sent' : 'received') + (item.text_type ? '_text' : '')) }}
-							</p>
-
-							<!-- If files -->
-							<p v-for="f in item.files ?? []" :key="f" class="overflow-hidden whitespace-nowrap text-ellipsis">
-								{{ f }}
-							</p>
-							<p v-if="item.files && !item.outbound && item.destination" class="mt-2 overflow-hidden whitespace-nowrap text-ellipsis">
-								{{ t('saved_to', { path: item.destination }) }}
-							</p>
-
-							<!-- If text: a URL becomes a real hyperlink -->
-							<p v-if="item.text_type === 'Url' && item.text_payload" class="overflow-hidden whitespace-nowrap text-ellipsis">
-								<a
-									class="underline text-green-700 dark:text-green-400 cursor-pointer"
-									@click.stop="openUrl(item.text_payload!)">{{ item.text_payload }}</a>
-							</p>
-							<p v-else-if="item.text_type" class="!select-text cursor-text overflow-hidden whitespace-nowrap text-ellipsis">
-								{{ item.text_payload }}
-							</p>
-
-							<div class="flex flex-row justify-end gap-4 mt-1">
-								<p
-									v-if="item.text_type === 'Url' && item.text_payload"
-									@click.stop="openUrl(item.text_payload!)"
-									class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('open') }}
-								</p>
-								<p
-									v-if="item.saved_paths?.length === 1"
-									@click.stop="openUrl(item.saved_paths![0])"
-									class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('open') }}
-								</p>
-								<p
-									v-if="item.files && item.destination"
-									@click.stop="openUrl(item.destination!)"
-									class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('open_folder') }}
-								</p>
-								<p
-									v-if="item.text_type && item.text_payload" @click.stop="writeToClipboard(item.text_payload)"
-									class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('copy') }}
-								</p>
-								<p
-									@click.stop="removeRequest(vm, item.id)"
-									class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('clear') }}
-								</p>
-							</div>
-						</div>
-
-						<div v-else-if="item.state === 'Cancelled'">
-							<p class="mt-2">
-								{{ t('transfer_cancelled') }}
-							</p>
-							<div class="flex flex-row justify-end gap-4 mt-1">
-								<p
-									v-if="canRetry(item)" @click.stop="retrySend(item)" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('retry') }}
-								</p>
-								<p
-									@click.stop="removeRequest(vm, item.id)" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('clear') }}
-								</p>
-							</div>
-						</div>
-
-						<div v-else-if="item.state === 'Rejected'">
-							<p class="mt-2">
-								{{ t('transfer_declined') }}
-							</p>
-							<p class="text-xs text-gray-500 dark:text-neutral-400 mt-1">
-								{{ t('declined_hint') }}
-							</p>
-							<div class="flex flex-row justify-end gap-4 mt-1">
-								<p
-									v-if="canRetry(item)" @click.stop="retrySend(item)" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('retry') }}
-								</p>
-								<p
-									@click.stop="removeRequest(vm, item.id)" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('clear') }}
-								</p>
-							</div>
-						</div>
-
-						<div v-else-if="item.state === 'Disconnected'">
-							<p class="mt-2">
-								{{ t(handshakeDrops.has(item.id) ? 'handshake_drop' : 'unexpected_disconnection') }}
-							</p>
-							<p v-if="handshakeDrops.has(item.id)" class="text-xs text-gray-500 dark:text-neutral-400 mt-1">
-								{{ t('handshake_drop_hint') }}
-							</p>
-							<div class="flex flex-row justify-end gap-4 mt-1">
-								<p
-									v-if="canRetry(item)" @click.stop="retrySend(item)" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('retry') }}
-								</p>
-								<p
-									@click.stop="removeRequest(vm, item.id)" class="btn px-3
-									rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-									{{ t('clear') }}
-								</p>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
+			<TransferCard
+				v-for="item in displayedItems" :key="item.id" :item="item" :speed="rates[item.id]?.speed"
+				:can-retry="canRetry(item)" :handshake-drop="handshakeDrops.has(item.id)"
+				@send="sendInfo(vm, item.id)"
+				@accept="(always: boolean) => acceptTransfer(item, always)"
+				@decline="sendCmd(vm, item.id, 'RejectTransfer')"
+				@cancel="sendCmd(vm, item.id, 'CancelTransfer')"
+				@retry="retrySend(item)"
+				@clear="removeRequest(vm, item.id)"
+				@open="openUrl"
+				@copy="writeToClipboard" />
+		</main>
 	</div>
 </template>
 
@@ -215,13 +45,13 @@ import { Visibility } from '@martichou/core_lib/bindings/Visibility';
 
 import { t } from '../i18n';
 import { addHistory, entryFor, loadHistory } from '../vue_lib/history';
-import { ToastNotification, ToDelete, stateToDisplay, autostartKey, numberToVisibility, DisplayedItem, useToastStore, opt, ToastType, utils } from '../vue_lib';
+import { ToastNotification, ToDelete, stateToDisplay, numberToVisibility, DisplayedItem, useToastStore, opt, ToastType, utils } from '../vue_lib';
 
 import SettingsModal from '../composables/SettingsModal.vue';
 import Heading from '../composables/Heading.vue';
 import SideMenu from '../composables/SideMenu.vue';
 import ContentStatus from '../composables/ContentStatus.vue';
-import ItemSide from '../composables/ItemSide.vue';
+import TransferCard from '../composables/TransferCard.vue';
 import HistoryModal from '../composables/HistoryModal.vue';
 
 export default {
@@ -233,7 +63,7 @@ export default {
 		Heading,
 		SideMenu,
 		ContentStatus,
-		ItemSide,
+		TransferCard,
 		HistoryModal
 	},
 
@@ -250,10 +80,6 @@ export default {
 			toastStore,
 			invoke,
 			getVersion,
-			// Through Rust: inside a Flatpak the autostart plugin would write an
-			// entry that points into the sandbox.
-			enable: () => invoke('set_autostart', { enabled: true }) as Promise<void>,
-			disable: () => invoke('set_autostart', { enabled: false }) as Promise<void>,
 			dialogOpen,
 			...utils
 		};
@@ -270,51 +96,34 @@ export default {
 			endpointsInfo: ref<EndpointInfo[]>([]),
 			toDelete: ref<ToDelete[]>([]),
 			handshakeDrops: new Set<string>(),
-			alwaysAccept: {} as Record<string, boolean>,
 			rates: {} as Record<string, { t: number; bytes: number; speed: number }>,
 			outboundPayload: ref<OutboundPayload | undefined>(),
 
-			// eslint-disable-next-line no-undef
 			unlisten: Array<UnlistenFn>(),
 
 			version: opt<string>(),
 
-			autostart: ref<boolean>(true),
-			realclose: ref<boolean>(false),
-			startminimized: ref<boolean>(false),
 			filemanagerMenu: ref<boolean>(true),
 			visibility: ref<Visibility>('Visible'),
 			downloadPath: ref<string | undefined>(),
 
 			hostname: ref<string>(),
-			theme: ref<'light' | 'dark' | 'system'>('system'),
 			connectingId: opt<string>(),
 
 			settingsOpen: ref<boolean>(false),
 			historyOpen: ref<boolean>(false),
 			keepHistory: ref<boolean>(true),
-
-			new_version: opt<string>(),
 		};
 	},
 
 	mounted: function () {
 		nextTick(async () => {
-			this.getTheme(this);
 			await this.getLanguage(this);
 			await this.getDeviceName(this);
 			this.version = await getVersion();
 
 			await this.getVisibility(this);
 
-			if (!await this.store.has(autostartKey)) {
-				await this.setAutoStart(this, true);
-			} else {
-				await this.applyAutoStart(this);
-			}
-
-			await this.getRealclose(this);
-			await this.getStartMinimized(this);
 			await this.getFileManagerMenu(this);
 			await this.getDownloadPath(this);
 			await this.getKeepHistory(this);
@@ -500,11 +309,6 @@ export default {
 			window.addEventListener('keydown', onPasteKey);
 			this.unlisten.push(() => window.removeEventListener('keydown', onPasteKey));
 
-			await this.getLatestVersion(this);
-			// The app lives in the tray for days at a time; look again now and
-			// then so a release published meanwhile still gets announced.
-			const updateCheck = setInterval(() => this.getLatestVersion(this), 6 * 60 * 60 * 1000);
-			this.unlisten.push(() => clearInterval(updateCheck));
 		});
 	},
 
@@ -586,8 +390,8 @@ export default {
 			const i = p.lastIndexOf('/');
 			return i > 0 ? p.substring(0, i) : p;
 		},
-		acceptTransfer: async function(item: DisplayedItem) {
-			if (this.alwaysAccept[item.id] && item.name && item.name !== 'Unknown') {
+		acceptTransfer: async function(item: DisplayedItem, always: boolean) {
+			if (always && item.name && item.name !== 'Unknown') {
 				await utils.addTrusted(this.vm, item.name);
 				this.toastStore.addToast(t('will_auto_accept', { name: item.name }), ToastType.Info);
 			}

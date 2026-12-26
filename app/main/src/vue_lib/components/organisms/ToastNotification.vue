@@ -12,7 +12,7 @@ function removeToast(id: number) {
 </script>
 
 <template>
-	<div class="fixed top-4 right-4 flex flex-col gap-4 z-50">
+	<div class="toasts">
 		<div
 			v-for="toast in toasts"
 			:key="toast.id">

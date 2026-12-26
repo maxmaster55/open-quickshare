@@ -13,6 +13,10 @@ const CON_NAME: &str = "packet-qs-hotspot";
 /// Fixed listener port on the hotspot, so a firewall rule can be added once:
 /// `sudo firewall-cmd --zone=nm-shared --add-port=61812/tcp`
 pub const HOTSPOT_TCP_PORT: u16 = 61812;
+/// Preferred listener port when a Bluetooth transfer moves to the shared
+/// network, fixed for the same reason. A second transfer at the same time
+/// gets a random one.
+pub const LAN_UPGRADE_TCP_PORT: u16 = 61813;
 
 /// A live hotspot; dropping it tears the network down (and NetworkManager
 /// then reconnects the interface to its previous network).

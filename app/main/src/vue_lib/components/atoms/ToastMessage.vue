@@ -19,11 +19,8 @@ defineProps({
 </script>
 
 <template>
-	<div
-		class="w-full p-4 rounded-xl shadow-md"
-		:class="{'bg-red-100': type === ToastType.Error, 'bg-green-100': type === ToastType.Success, 'bg-blue-100': type === ToastType.Info}">
-		<span class="text-sm text-gray-800">
-			{{ message }}
-		</span>
+	<div class="gg-toast small gg-m-appear" role="status">
+		<i class="toast-mark" :class="type" />
+		<span>{{ message }}</span>
 	</div>
 </template>

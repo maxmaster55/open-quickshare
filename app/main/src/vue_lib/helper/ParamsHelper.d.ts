@@ -19,21 +19,14 @@ export interface TauriVM {
     outboundPayload: OutboundPayload | undefined;
     unlisten: Array<UnlistenFn>;
     version: string | null;
-    autostart: boolean;
-    realclose: boolean;
-    startminimized: boolean;
     filemanagerMenu: boolean;
     visibility: Visibility;
     downloadPath: string | undefined;
     hostname: string | undefined;
-    theme: 'light' | 'dark' | 'system';
     connectingId: string | null;
     settingsOpen: boolean;
     historyOpen: boolean;
     keepHistory: boolean;
-    new_version: string | null;
-    enable: () => Promise<void>;
-    disable: () => Promise<void>;
     invoke: (cmd: string, args?: InvokeArgs) => Promise<unknown>
     setVisibility: (vm: TauriVM, visibility: Visibility) => Promise<void>;
 
