@@ -1,5 +1,3 @@
-mod autostart;
-pub use autostart::*;
 mod change_download_path;
 pub use change_download_path::*;
 mod clipboard;

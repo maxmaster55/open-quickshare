@@ -13,6 +13,10 @@
   </p>
 </div>
 
+> This is a fork of [ignotusbucius/open-quickshare](https://github.com/ignotusbucius/open-quickshare)
+> for NixOS: a small window in the [Glowgrid](https://github.com/maxmaster55/pixel_design_system)
+> pixel style that always runs in the tray. The protocol code is upstream's.
+
 > A complete implementation of the Quick Share
 > protocol, based on [rquickshare](https://github.com/Martichou/rquickshare) by Martichou
 > and the `ble-receiver` work of [martinalderson](https://github.com/martinalderson/rquickshare).
@@ -27,7 +31,7 @@ LocalSend or KDE Connect, which need their own app on both ends, open‑quicksha
 the phone's **built‑in** sharing. Think AirDrop, for the Android + Linux world.
 
 <div align="center">
-  <img src=".github/screenshot.png" alt="Open QuickShare for Linux — receiving files from Android over Bluetooth and Wi-Fi" width="720">
+  <img src=".github/screenshot.png" alt="Open QuickShare for Linux — receiving files from Android over Bluetooth and Wi-Fi" width="400">
 </div>
 
 Why "complete"
@@ -138,10 +142,8 @@ Beyond the transport stack, the desktop app covers the everyday details:
 - **Live progress** — transfer speed and time remaining on every card, a *Retry* button on
   failures, and error messages that say what actually went wrong and what to do.
 - **Tray-first** — runs in the system tray, with a *Visible to nearby devices* toggle right
-  in the tray menu; start on boot / start minimized / keep running on close are all
-  configurable.
-- **Looks right everywhere** — full dark‑mode support following the system theme, and a
-  custom device name so your phone sees something nicer than a hostname.
+  in the tray menu. Closing the window hides it; *Quit* in the tray menu stops the app.
+- **Custom device name** — so your phone sees something nicer than a hostname.
 - **In your language** — English, German, Spanish, French, Lithuanian, Polish and Brazilian
   Portuguese, following the system language or picked in Settings. The translations were
   drafted by machine and are waiting for native speakers: corrections and new languages
@@ -200,6 +202,28 @@ Limitations
 
 Installation
 --------------------------
+
+### NixOS
+
+Add the flake input, import the module and enable it:
+
+```nix
+inputs.open-quickshare = {
+  url = "github:maxmaster55/open-quickshare";
+  inputs.nixpkgs.follows = "nixpkgs";
+  inputs.pixel_design_system.follows = "pixel_design_system"; # if your config has it
+};
+
+# in the modules list
+open-quickshare.nixosModules.default
+{ programs.open-quickshare.enable = true; }
+```
+
+This starts the app hidden in the tray at login (user service `open-quickshare`) and opens
+TCP 61811-61813 and UDP 5353. Options: `port`, `openFirewall`, `package`. Bluetooth and
+NetworkManager must be enabled in your config.
+
+### Other distributions (upstream, without this fork's changes)
 
 Download the latest **deb**, **rpm**, **AppImage** or **Flatpak** from the
 [Releases](https://github.com/ignotusbucius/open-quickshare/releases) page. Every package

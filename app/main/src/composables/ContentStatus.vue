@@ -3,6 +3,7 @@ import { OutboundPayload } from '@martichou/core_lib/bindings/OutboundPayload';
 import { TauriVM } from '../vue_lib/helper/ParamsHelper';
 import { PropType } from 'vue';
 import { t } from '../i18n';
+import PixelIcon from '../ui/PixelIcon.vue';
 
 const props = defineProps({
 	vm: {
@@ -44,38 +45,21 @@ function openFilePicker() {
 </script>
 
 <template>
-	<h3 class="mb-4 font-medium text-xl">
-		<span v-if="props.vm.displayedIsEmpty">{{ t(props.vm.outboundPayload != undefined ? 'ready_receive_send' : 'ready_receive') }}</span>
-		<span v-else>{{ t('nearby_devices') }}</span>
-	</h3>
-
-	<div v-if="props.vm.displayedIsEmpty && props.vm.endpointsInfo.length === 0" class="m-auto shrink-0 status-indicator status-indicator--success status-indicator--xl">
-		<div class="circle circle--animated circle-main" />
-		<div class="circle circle--animated circle-secondary" />
-		<div class="circle circle--animated circle-tertiary" />
-	</div>
-
-	<div
-		v-if="props.vm.displayedIsEmpty && props.vm.outboundPayload === undefined" class="w-full border dark:border-neutral-700
-        rounded-2xl p-6 flex flex-col shrink-0 justify-center items-center text-center transition duration-150 ease-in-out mt-auto"
-		:class="{'border-green-200 bg-green-100 dark:border-green-700 dark:bg-neutral-700 scale-105': props.vm.isDragHovering}">
-		<svg
-			xmlns="http://www.w3.org/2000/svg" height="24"
-			viewBox="0 -960 960 960" width="24" class="w-8 h-8">
-			<!-- eslint-disable-next-line -->
-            <path d="M440-320v-326L336-542l-56-58 200-200 200 200-56 58-104-104v326h-80ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z" />
-		</svg>
-		<h4 class="mt-2 font-medium">
-			{{ t('drop_files') }}
-		</h4>
-		<p class="text-xs opacity-60 mt-1">
-			{{ t('paste_hint') }}
-		</p>
-		<div class="btn mt-2 active:scale-95 transition duration-150 ease-in-out" @click="openFilePicker()">
-			<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24">
-				<path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
-			</svg>
-			<span class="ml-2">{{ t('select') }}</span>
+	<h2 v-if="!vm.displayedIsEmpty" class="gg-label">
+		{{ t('nearby_devices') }}
+	</h2>
+	<div v-else-if="vm.outboundPayload" class="gg-empty small">
+		{{ t('ready_receive_send') }}
+		<div class="gg-spinner">
+			<i v-for="n in 8" :key="n" />
 		</div>
+	</div>
+	<div v-else class="gg-dropzone small" :class="{ over: vm.isDragHovering }">
+		<PixelIcon name="send" />
+		<span class="gg-name">{{ t('drop_files') }}</span>
+		<span>{{ t('paste_hint') }}</span>
+		<button class="gg-btn primary" @click="openFilePicker()">
+			{{ t('select') }}
+		</button>
 	</div>
 </template>

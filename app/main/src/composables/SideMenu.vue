@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { TauriVM } from '../vue_lib/helper/ParamsHelper';
-import { PropType } from 'vue';
+import { computed, PropType } from 'vue';
 import { t } from '../i18n';
+import SwitchRow from '../ui/SwitchRow.vue';
+import PixelIcon from '../ui/PixelIcon.vue';
 
 const props = defineProps({
 	vm: {
@@ -11,67 +13,31 @@ const props = defineProps({
 });
 
 const emits = defineEmits(['invertVisibility', 'clearSending']);
+
+const visibility = computed(() => ({
+	Visible: { label: t('always_visible'), text: t('visible_desc') },
+	Invisible: { label: t('hidden_from_everyone'), text: t('hidden_desc') },
+	Temporarily: { label: t('temporarily_visible'), text: t('temporarily_desc') },
+}[props.vm.visibility]));
 </script>
 
 <template>
-	<div class="w-56 md:w-72 shrink-0 p-3" v-if="props.vm.outboundPayload === undefined">
-		<p class="mt-4 mb-2 pt-3 px-3">
-			{{ t('visibility_state') }}
-		</p>
-		<h4
-			tabindex="0" role="button" class="btn font-medium flex flex-row !justify-between w-full
-            items-center rounded-xl active:scale-95 transition duration-150 ease-in-out p-3" @click="emits('invertVisibility')">
-			<span v-if="props.vm.visibility === 'Visible'">{{ t('always_visible') }}</span>
-			<span v-else-if="props.vm.visibility === 'Invisible'">{{ t('hidden_from_everyone') }}</span>
-			<span v-else>{{ t('temporarily_visible') }}</span>
-
-			<svg
-				xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24"
-				:class="{'rotate-180': props.vm.visibility === 'Invisible'}">
-				<path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z" />
-			</svg>
-		</h4>
-		<p class="text-xs mt-2 pb-3 px-3">
-			<span v-if="props.vm.visibility === 'Visible'">
-				{{ t('visible_desc') }}
-			</span>
-			<span v-else-if="props.vm.visibility === 'Invisible'">
-				{{ t('hidden_desc') }}
-				<br>
-				<br>
-				{{ t('hidden_desc_notify') }}
-			</span>
-			<span v-else>
-				{{ t('temporarily_desc') }}
-			</span>
-		</p>
-	</div>
-	<div class="w-56 md:w-72 shrink-0 p-6 flex flex-col justify-between" v-else>
-		<div>
-			<p class="mt-4 mb-2">
-				{{ t('sharing_files', { count: props.vm.outboundPayload.Files.length }) }}
-			</p>
-			<div class="bg-white dark:bg-neutral-700 w-32 h-32 rounded-2xl mb-2 flex justify-center items-center">
-				<svg
-					xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24"
-					class="w-8 h-8">
-					<!-- eslint-disable-next-line -->
-                    <path d="M240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z" />
-				</svg>
-			</div>
-			<p v-for="f in props.vm.outboundPayload.Files" :key="f" class="overflow-hidden whitespace-nowrap text-ellipsis">
-				{{ f.split('/').pop() }}
-			</p>
-
-			<p class="text-xs mt-3">
-				{{ t('sharing_hint') }}
-			</p>
+	<aside v-if="vm.outboundPayload === undefined" class="side">
+		<SwitchRow
+			:label="visibility.label" :hint="visibility.text" :on="vm.visibility !== 'Invisible'" :disabled="vm.visibility === 'Temporarily'"
+			@toggle="emits('invertVisibility')" />
+	</aside>
+	<aside v-else class="side">
+		<span class="gg-label accent">{{ t('sharing_files', { count: vm.outboundPayload.Files.length }) }}</span>
+		<div v-for="f in vm.outboundPayload.Files" :key="f" class="small switch-row">
+			<PixelIcon name="file" />
+			<span class="clip grow" :title="f">{{ f.split('/').pop() }}</span>
 		</div>
-
-		<p
-			@click="emits('clearSending')"
-			class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out w-fit">
-			{{ t('cancel') }}
+		<p class="small dim">
+			{{ t('sharing_hint') }}
 		</p>
-	</div>
+		<button class="gg-btn" @click="emits('clearSending')">
+			{{ t('cancel') }}
+		</button>
+	</aside>
 </template>

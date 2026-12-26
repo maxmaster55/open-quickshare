@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1798067562,
+        "narHash": "sha256-A6OQcR0uixYqRPYj4NhukmyBaryzfQWWkq9LRHEUMyI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "90465a9eff07498f9617c2a97f2a048a421ea0e7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "pixel_design_system": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796379457,
+        "narHash": "sha256-lBYys+WlAgy4/qqw2dWsWq35Yj5hhvXd/vU2VShdgPw=",
+        "owner": "maxmaster55",
+        "repo": "pixel_design_system",
+        "rev": "812a020c1e8327adf2aa3336fe6a1002b41a6cd9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "maxmaster55",
+        "ref": "noita",
+        "repo": "pixel_design_system",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "pixel_design_system": "pixel_design_system"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

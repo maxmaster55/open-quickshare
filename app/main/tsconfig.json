@@ -12,6 +12,7 @@
     "allowSyntheticDefaultImports": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
+    "paths": { "@glowgrid/*": ["../../vendor/glowgrid/*"] },
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

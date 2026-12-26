@@ -10,7 +10,6 @@ use std::sync::{Arc, Mutex};
 
 use rqs_lib::channel::ChannelMessage;
 use rqs_lib::{EndpointInfo, SendInfo, TransferState, Visibility, RQS};
-use store::get_startminimized;
 #[cfg(target_os = "macos")]
 use tauri::image::Image;
 use tauri::{
@@ -18,14 +17,13 @@ use tauri::{
     tray::TrayIconBuilder,
     AppHandle, Emitter, Manager, Window, WindowEvent,
 };
-use tauri_plugin_autostart::MacosLauncher;
 use tokio::sync::{broadcast, mpsc, watch};
 
 use crate::logger::set_up_logging;
 use crate::notification::{send_request_notification, send_temporarily_notification};
 use crate::store::{
-    get_bind, get_device_name, get_download_path, get_port, get_realclose, get_visibility,
-    init_default, set_visibility,
+    get_bind, get_device_name, get_download_path, get_port, get_visibility, init_default,
+    set_visibility,
 };
 
 #[cfg(target_os = "linux")]
@@ -87,10 +85,6 @@ async fn run() -> Result<(), anyhow::Error> {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            None,
-        ))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             trace!("tauri_plugin_single_instance: instance already running");
@@ -107,7 +101,6 @@ async fn run() -> Result<(), anyhow::Error> {
             cmds::change_download_path,
             cmds::change_visibility,
             cmds::copy_text,
-            cmds::set_autostart,
             cmds::start_discovery,
             cmds::stop_discovery,
             cmds::get_hostname,
@@ -261,12 +254,11 @@ async fn run() -> Result<(), anyhow::Error> {
         .run(|app_handle, event| match event {
             tauri::RunEvent::Ready { .. } => {
                 trace!("RunEvent::Ready");
-                // Launched from the file manager with files to send: show
-                // the window even if "start minimized" is on.
+                // The background service starts with --hidden: tray only.
                 let sending = app_handle
                     .try_state::<integration::PendingSend>()
                     .is_some_and(|p| p.0.lock().unwrap().is_some());
-                if get_startminimized(app_handle) && !sending {
+                if std::env::args().any(|arg| arg == "--hidden") && !sending {
                     #[cfg(not(target_os = "macos"))]
                     app_handle
                         .get_webview_window("main")
@@ -399,11 +391,6 @@ fn spawn_receiver_tasks(app_handle: &AppHandle) {
 
 fn handle_window_event(w: &Window, event: &WindowEvent) {
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-        if get_realclose(w.app_handle()) {
-            trace!("handle_window_event: real close");
-            return;
-        }
-
         trace!("handle_window_event: prevent close");
         w.hide().unwrap();
         api.prevent_close();

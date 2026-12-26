@@ -1,0 +1,69 @@
+/* The app's own layout. Colours, type, frames and components come from the
+   Glowgrid design system (vendor/glowgrid, or the flake input under Nix). */
+@import "@glowgrid/kit/web/tokens.css";
+@import "@glowgrid/kit/web/glowgrid-ui.css";
+
+@font-face { font-family: "VT323"; src: url("@glowgrid/fonts/VT323/VT323-Regular.ttf"); font-display: block; }
+@font-face { font-family: "Silkscreen"; src: url("@glowgrid/fonts/Silkscreen/Silkscreen-Regular.ttf"); font-display: block; }
+
+:root {
+	/* Ark Pixel lacks some Polish and Lithuanian letters; VT323 has them. */
+	--font-pixel: "Ark Pixel 10", "VT323", monospace;
+	--font-chrome: "Ark Pixel 12", "VT323", monospace;
+}
+
+html, body, #app { margin: 0; height: 100%; }
+
+.app {
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	cursor: default;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.app h1, .app h2, .app h3, .app p { margin: 0; font-weight: 400; }
+.app ::-webkit-scrollbar { width: 12px; }
+.app ::-webkit-scrollbar-track { background: var(--color-wall); }
+.app ::-webkit-scrollbar-thumb { background: var(--color-frame); border: 2px solid var(--color-wall); }
+.app ::-webkit-scrollbar-thumb:hover { background: var(--color-frame-lit); }
+
+.small { font-family: var(--font-chrome); font-size: var(--fs-chrome); line-height: 1.5; text-wrap: pretty; }
+.dim { color: var(--color-text-dim); }
+.clip { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: var(--spacing-1); min-width: 0; }
+.grow { flex: 1; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-2); }
+.link { color: var(--color-mana); text-decoration: underline; cursor: pointer; }
+.copyable { user-select: text; -webkit-user-select: text; cursor: text; }
+
+.side {
+	flex: none;
+	padding: var(--spacing-3);
+	background: var(--color-wall);
+	border-bottom: var(--frame) solid var(--color-frame);
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+}
+.main { flex: 1; min-height: 0; overflow-y: auto; padding: var(--spacing-3); display: flex; flex-direction: column; gap: var(--spacing-3); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); }
+
+.gg-dropzone { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--spacing-2); }
+
+.transfer { flex-direction: row; gap: var(--spacing-4); flex: none; }
+.transfer .gg-slot { cursor: inherit; }
+.transfer .gg-slot.good { color: var(--color-toxic); }
+.transfer .gg-slot.bad { color: var(--color-health); }
+.transfer .stack { gap: var(--spacing-2); }
+
+.gg-scrim .gg-dialog { max-height: 100%; width: min(100%, 480px); }
+.gg-scrim .gg-dialog > .gg-body { overflow-y: auto; min-height: 0; gap: var(--spacing-4); }
+.gg-dialog .gg-input { width: 100%; }
+.toasts { position: fixed; bottom: var(--spacing-4); right: var(--spacing-4); z-index: 50; left: var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-2); }
+.toast-mark { width: 8px; height: 8px; flex: none; margin-top: 5px; background: var(--color-mana); }
+.toast-mark.SUCCESS { background: var(--color-toxic); }
+.toast-mark.ERROR { background: var(--color-health); }
+
+.history-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 96px; overflow-y: auto; }

@@ -1,10 +1,9 @@
 import { Visibility } from '@martichou/core_lib/bindings/Visibility';
 import { TauriVM } from './helper/ParamsHelper';
-import { autostartKey, deviceNameKey, trustedKey, DisplayedItem, downloadPathKey, numberToVisibility, realcloseKey, startminimizedKey, filemanagerMenuKey, stateToDisplay, visibilityKey, visibilityToNumber } from './types';
+import { deviceNameKey, trustedKey, DisplayedItem, downloadPathKey, numberToVisibility, filemanagerMenuKey, stateToDisplay, visibilityKey, visibilityToNumber } from './types';
 import { SendInfo } from '@martichou/core_lib/bindings/SendInfo';
 import { ChannelMessage } from '@martichou/core_lib/bindings/ChannelMessage';
 import { ChannelAction } from '@martichou/core_lib';
-import { gt } from 'semver';
 import { setLanguage as applyLanguage } from '../i18n';
 import { historyEnabledKey, clearHistory } from './history';
 
@@ -80,48 +79,6 @@ function _displayedItems(vm: TauriVM): Array<DisplayedItem> {
 	});
 
 	return ndisplayed;
-}
-
-async function setAutoStart(vm: TauriVM, autostart: boolean) {
-	if (autostart) {
-		await vm.enable();
-	} else {
-		await vm.disable();
-	}
-
-	await vm.store.set(autostartKey, autostart);
-	await vm.store.save();
-	vm.autostart = autostart;
-}
-
-async function applyAutoStart(vm: TauriVM) {
-	vm.autostart = await vm.store.get(autostartKey) ?? false;
-
-	if (vm.autostart) {
-		await vm.enable();
-	} else {
-		await vm.disable();
-	}
-}
-
-async function setRealClose(vm: TauriVM, realclose: boolean) {
-	await vm.store.set(realcloseKey, realclose);
-	await vm.store.save();
-	vm.realclose = realclose;
-}
-
-async function getRealclose(vm: TauriVM) {
-	vm.realclose = await vm.store.get(realcloseKey) ?? false;
-}
-
-async function setStartMinimized(vm: TauriVM, startminimized: boolean) {
-	await vm.store.set(startminimizedKey, startminimized);
-	await vm.store.save();
-	vm.startminimized = startminimized;
-}
-
-async function getStartMinimized(vm: TauriVM) {
-	vm.startminimized = await vm.store.get(startminimizedKey) ?? false;
 }
 
 /** "Send via Quick Share" in Dolphin / Nautilus context menus. */
@@ -312,60 +269,9 @@ async function getKeepHistory(vm: TauriVM) {
 	vm.keepHistory = ((await vm.store.get(historyEnabledKey)) as boolean | undefined) ?? true;
 }
 
-export type Theme = 'light' | 'dark' | 'system';
-
-function applyTheme(theme: Theme) {
-	let dark = theme === 'dark';
-	if (theme === 'system') {
-		try {
-			dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		} catch { /* default light */ }
-	}
-	document.documentElement.classList.toggle('dark', dark);
-}
-
-async function setTheme(vm: TauriVM, theme: Theme) {
-	try {
-		localStorage.setItem('theme', theme);
-	} catch { /* ignore */ }
-	applyTheme(theme);
-	vm.theme = theme;
-}
-
-function getTheme(vm: TauriVM) {
-	let theme: Theme = 'system';
-	try {
-		theme = (localStorage.getItem('theme') as Theme | null) ?? 'system';
-	} catch { /* ignore */ }
-	vm.theme = theme;
-	applyTheme(theme);
-}
-
-async function getLatestVersion(vm: TauriVM) {
-	try {
-		const response = await fetch('https://api.github.com/repos/ignotusbucius/open-quickshare/releases/latest');
-		if (!response.ok) {
-			throw new Error(`Error: ${response.status} ${response.statusText}`);
-		}
-		const data = await response.json();
-		const new_version = data.tag_name.substring(1);
-		console.log(`Latest version: ${vm.version} vs ${new_version}`);
-
-		if (vm.version && gt(new_version, vm.version)) {
-			vm.new_version = new_version;
-		}
-	} catch (err) {
-		console.error(err);
-	}
-}
-
 // Default export
 export const utils = {
 	_displayedItems,
-	setAutoStart,
-	applyAutoStart,
-	setRealClose,
-	getRealclose,
 	setVisibility,
 	getVisibility,
 	invertVisibility,
@@ -377,9 +283,6 @@ export const utils = {
 	getProgress,
 	setDownloadPath,
 	getDownloadPath,
-	getLatestVersion,
-	setStartMinimized,
-	getStartMinimized,
 	setFileManagerMenu,
 	getFileManagerMenu,
 	setDeviceName,
@@ -391,9 +294,6 @@ export const utils = {
 	getLanguage,
 	setKeepHistory,
 	getKeepHistory,
-	setTheme,
-	getTheme,
-	applyTheme,
 	fmtBytes
 };
 export type UtilsType = typeof utils;

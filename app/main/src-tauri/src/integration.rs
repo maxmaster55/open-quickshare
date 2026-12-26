@@ -87,7 +87,24 @@ pub fn flatpak_id() -> Option<String> {
     std::env::var("FLATPAK_ID").ok().filter(|id| !id.is_empty())
 }
 
-/// How something outside the app (a file manager, the session's autostart)
+const COMMAND: &str = "open-quickshare";
+
+pub fn in_nix_store(path: &Path) -> bool {
+    path.starts_with("/nix/store")
+}
+
+/// The profile link (such as `/run/current-system/sw/bin/open-quickshare`)
+/// that starts an installed Nix package. The running executable is no use
+/// here: its store path changes with every update and is later deleted, and
+/// it skips the wrapper that sets up its environment. None under `nix run`,
+/// where nothing is installed.
+fn nix_command(path: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
+    path.filter(|dir| dir.is_absolute() && !in_nix_store(dir))
+        .map(|dir| dir.join(COMMAND))
+        .find(|command| command.is_file())
+}
+
+/// How something outside the app (a file manager)
 /// starts it.
 pub enum Launcher {
     /// The installed binary, or the AppImage file.
@@ -98,7 +115,8 @@ pub enum Launcher {
 
 impl Launcher {
     /// What is running right now, or None when there is no stable path (an
-    /// AppImage run from its extracted tree, whose files are temporary).
+    /// AppImage run from its extracted tree, whose files are temporary, or
+    /// `nix run`).
     pub fn current() -> Option<Self> {
         if let Some(id) = flatpak_id() {
             return Some(Self::Flatpak(id));
@@ -109,7 +127,12 @@ impl Launcher {
         if std::env::var_os("APPDIR").is_some() {
             return None;
         }
-        std::env::current_exe().ok().map(Self::Binary)
+        let exe = std::env::current_exe().ok()?;
+        if in_nix_store(&exe) {
+            return nix_command(std::env::split_paths(&std::env::var_os("PATH")?))
+                .map(Self::Binary);
+        }
+        Some(Self::Binary(exe))
     }
 
     /// For a desktop-entry Exec= line.
@@ -244,7 +267,7 @@ pub fn sync_file_manager_menu(enabled: bool) -> Result<(), String> {
         return Ok(());
     }
     let Some(exe) = Launcher::current() else {
-        debug!("file-manager menu: no stable launcher path (extracted AppImage); leaving entries as they are");
+        debug!("file-manager menu: no stable launcher path; leaving entries as they are");
         return Ok(());
     };
 
@@ -317,6 +340,21 @@ mod tests {
         .unwrap();
         let want = f.to_string_lossy().into_owned();
         assert_eq!(got, vec![want.clone(), want]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nix_command_is_the_profile_link_not_the_store_path() {
+        let dir = std::env::temp_dir().join(format!("oqs-nix-test-{}", std::process::id()));
+        let (empty, profile) = (dir.join("empty"), dir.join("profile"));
+        std::fs::create_dir_all(&empty).unwrap();
+        std::fs::create_dir_all(&profile).unwrap();
+        std::fs::write(profile.join(COMMAND), "").unwrap();
+
+        let store = PathBuf::from("/nix/store/abc-open-quickshare/bin");
+        let path = [store.clone(), empty, profile.clone()];
+        assert_eq!(nix_command(path.into_iter()), Some(profile.join(COMMAND)));
+        assert_eq!(nix_command([store].into_iter()), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

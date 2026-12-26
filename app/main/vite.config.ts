@@ -4,6 +4,9 @@ import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig } from 'vitest/config'
 import path from 'path'
 
+// The Glowgrid design system: the flake input under Nix, else the pinned copy.
+const glowgrid = process.env.GLOWGRID_DIR ?? resolve(__dirname, '../../vendor/glowgrid')
+
 // See https://vitejs.dev/config/
 export default defineConfig({
 	plugins: [
@@ -18,6 +21,9 @@ export default defineConfig({
 			},
 		}),
 	],
+	resolve: {
+		alias: { '@glowgrid': glowgrid },
+	},
 	clearScreen: false,
 	envPrefix: ['VITE_', 'TAURI_'],
 	server: {
@@ -26,7 +32,8 @@ export default defineConfig({
 		fs: {
 			allow: [
 				// Optionally, include other directories
-				path.resolve(__dirname)
+				path.resolve(__dirname),
+				glowgrid,
 			]
 		}
 	},

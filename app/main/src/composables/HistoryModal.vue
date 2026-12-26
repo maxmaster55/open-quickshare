@@ -3,6 +3,8 @@ import { PropType } from 'vue';
 import { utils } from '../vue_lib';
 import { history, removeHistory, clearHistory, HistoryEntry } from '../vue_lib/history';
 import { t, locale } from '../i18n';
+import ModalDialog from '../ui/ModalDialog.vue';
+import PixelIcon from '../ui/PixelIcon.vue';
 
 defineProps({
 	enabled: {
@@ -38,85 +40,61 @@ function failure(e: HistoryEntry): string {
 </script>
 
 <template>
-	<div class="absolute z-10 w-full h-full flex justify-center items-center bg-black bg-opacity-25" @click.self="emit('close')">
-		<div class="bg-white dark:bg-neutral-800 rounded-xl shadow-xl p-4 w-[32rem] max-w-[92%] max-h-[85%] flex flex-col">
-			<div class="flex flex-row justify-between items-center shrink-0 gap-2">
-				<h3 class="font-medium text-xl flex-1">
-					{{ t('history') }}
-				</h3>
-				<div
-					v-if="history.length" class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out"
-					@click="clearHistory()">
-					{{ t('history_clear_all') }}
-				</div>
-				<div class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out" @click="emit('close')">
-					{{ t('close') }}
-				</div>
-			</div>
+	<ModalDialog :title="t('history')" @close="emit('close')">
+		<template v-if="history.length" #actions>
+			<button class="gg-btn" @click="clearHistory()">
+				{{ t('history_clear_all') }}
+			</button>
+		</template>
 
-			<div class="py-4 flex flex-col flex-1 min-h-0 overflow-y-auto">
-				<p v-if="history.length === 0" class="text-sm opacity-60 text-center py-8">
-					{{ t(enabled ? 'history_empty' : 'history_off') }}
-				</p>
-
-				<div
-					v-for="e in history" :key="e.key"
-					class="rounded-xl p-3 mb-2 bg-green-100 dark:bg-neutral-700 text-sm flex flex-col min-w-0">
-					<div class="flex flex-row justify-between items-baseline gap-3">
-						<span class="font-medium overflow-hidden whitespace-nowrap text-ellipsis">{{ title(e) }}</span>
-						<span class="text-xs opacity-60 shrink-0">{{ when(e.time) }}</span>
-					</div>
-
-					<p v-if="e.state !== 'Finished'" class="text-xs text-red-600 dark:text-red-400">
-						{{ failure(e) }}
-					</p>
-
-					<p v-for="f in e.files ?? []" :key="f" class="overflow-hidden whitespace-nowrap text-ellipsis">
-						{{ f.split('/').pop() }}
-					</p>
-					<p v-if="e.files && e.total_bytes" class="text-xs opacity-60">
-						{{ utils.fmtBytes(e.total_bytes) }}
-					</p>
-
-					<p v-if="e.text_type === 'Url' && e.text_payload" class="overflow-hidden whitespace-nowrap text-ellipsis">
-						<a class="underline text-green-700 dark:text-green-400 cursor-pointer" @click="openUrl(e.text_payload!)">{{ e.text_payload }}</a>
-					</p>
-					<p v-else-if="e.text_payload" class="!select-text cursor-text whitespace-pre-wrap break-words max-h-24 overflow-y-auto">
-						{{ e.text_payload }}
-					</p>
-					<p v-else-if="e.text_type" class="opacity-60">
-						{{ t('history_text') }}
-					</p>
-
-					<div class="flex flex-row justify-end gap-2 mt-1">
-						<p
-							v-if="e.text_type === 'Url' && e.text_payload" @click="openUrl(e.text_payload!)"
-							class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-							{{ t('open') }}
-						</p>
-						<p
-							v-if="e.saved_paths?.length === 1" @click="openUrl(e.saved_paths![0])"
-							class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-							{{ t('open') }}
-						</p>
-						<p
-							v-if="e.files && e.destination" @click="openUrl(e.destination!)"
-							class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-							{{ t('open_folder') }}
-						</p>
-						<p
-							v-if="e.text_payload" @click="copyText(e.text_payload!)"
-							class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-							{{ t('copy') }}
-						</p>
-						<p
-							@click="removeHistory(e.key)"
-							class="btn px-3 rounded-xl active:scale-95 transition duration-150 ease-in-out shadow-none">
-							{{ t('remove') }}
-						</p>
-					</div>
-				</div>
-			</div>
+		<div v-if="history.length === 0" class="gg-empty small">
+			<PixelIcon name="clock" />
+			{{ t(enabled ? 'history_empty' : 'history_off') }}
 		</div>
-	</div>
+
+		<article v-for="e in history" :key="e.key" class="gg-card small">
+			<div class="switch-row">
+				<h3 class="gg-name clip">
+					{{ title(e) }}
+				</h3>
+				<time class="dim clip">{{ when(e.time) }}</time>
+			</div>
+			<p v-if="e.state !== 'Finished'" class="switch-row">
+				{{ failure(e) }}
+				<PixelIcon name="warn" class="gg-bad" />
+			</p>
+			<p v-for="f in e.files ?? []" :key="f" class="clip">
+				{{ f.split('/').pop() }}
+			</p>
+			<p v-if="e.files && e.total_bytes" class="gg-value soft">
+				{{ utils.fmtBytes(e.total_bytes) }}
+			</p>
+			<p v-if="e.text_type === 'Url' && e.text_payload" class="clip">
+				<a class="link" @click="openUrl(e.text_payload)">{{ e.text_payload }}</a>
+			</p>
+			<p v-else-if="e.text_payload" class="copyable history-text">
+				{{ e.text_payload }}
+			</p>
+			<p v-else-if="e.text_type" class="dim">
+				{{ t('history_text') }}
+			</p>
+			<div class="actions">
+				<button v-if="e.text_type === 'Url' && e.text_payload" class="gg-btn" @click="openUrl(e.text_payload)">
+					{{ t('open') }}
+				</button>
+				<button v-if="e.saved_paths?.length === 1" class="gg-btn" @click="openUrl(e.saved_paths[0])">
+					{{ t('open') }}
+				</button>
+				<button v-if="e.files && e.destination" class="gg-btn" @click="openUrl(e.destination)">
+					{{ t('open_folder') }}
+				</button>
+				<button v-if="e.text_payload" class="gg-btn" @click="copyText(e.text_payload)">
+					{{ t('copy') }}
+				</button>
+				<button class="gg-btn ghost" @click="removeHistory(e.key)">
+					{{ t('remove') }}
+				</button>
+			</div>
+		</article>
+	</ModalDialog>
 </template>
