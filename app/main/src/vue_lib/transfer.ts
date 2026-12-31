@@ -1,12 +1,10 @@
 import { DisplayedItem } from './types';
 
-/** What a device's card is showing. */
-export type Phase = 'nearby' | 'connecting' | 'consent' | 'moving' | 'finished' | 'failed';
+/** What a transfer's card is showing. */
+export type Phase = 'connecting' | 'consent' | 'moving' | 'finished' | 'failed';
 
 export function phaseOf(item: DisplayedItem): Phase {
 	switch (item.state) {
-	case undefined:
-		return item.connecting ? 'connecting' : 'nearby';
 	case 'WaitingForUserConsent':
 		return 'consent';
 	case 'SentIntroduction':
@@ -33,4 +31,9 @@ export function visiblePin(item: DisplayedItem): string | undefined {
 /** How many of `total` progress cells are lit; any progress lights the first. */
 export function litCells(percent: number, total: number): number {
 	return percent > 0 ? Math.max(1, Math.floor(percent / 100 * total)) : 0;
+}
+
+/** The files' names in one line, without their folders. */
+export function fileNames(paths: string[] = []): string {
+	return paths.map((path) => path.split('/').pop()).join(', ');
 }

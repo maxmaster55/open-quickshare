@@ -2,6 +2,7 @@
 import { PropType } from 'vue';
 import { utils } from '../vue_lib';
 import { history, removeHistory, clearHistory, HistoryEntry } from '../vue_lib/history';
+import { fileNames } from '../vue_lib/transfer';
 import { t, locale } from '../i18n';
 import ModalDialog from '../ui/ModalDialog.vue';
 import PixelIcon from '../ui/PixelIcon.vue';
@@ -53,24 +54,24 @@ function failure(e: HistoryEntry): string {
 		</div>
 
 		<article v-for="e in history" :key="e.key" class="gg-card small">
-			<div class="switch-row">
-				<h3 class="gg-name clip">
-					{{ title(e) }}
+			<header class="section">
+				<h3 class="gg-name">
+					<span class="clip" :title="title(e)">{{ title(e) }}</span>
 				</h3>
-				<time class="dim clip">{{ when(e.time) }}</time>
-			</div>
-			<p v-if="e.state !== 'Finished'" class="switch-row">
-				{{ failure(e) }}
-				<PixelIcon name="warn" class="gg-bad" />
+				<button class="gg-iconbtn" :title="t('remove')" :aria-label="t('remove')" @click="removeHistory(e.key)">
+					<PixelIcon name="close" />
+				</button>
+			</header>
+			<p class="amounts dim">
+				<time>{{ when(e.time) }}</time>
+				<span v-if="e.state !== 'Finished'" class="failure"><PixelIcon name="warn" />{{ failure(e) }}</span>
+				<span v-else-if="e.files && e.total_bytes">{{ utils.fmtBytes(e.total_bytes) }}</span>
 			</p>
-			<p v-for="f in e.files ?? []" :key="f" class="clip">
-				{{ f.split('/').pop() }}
-			</p>
-			<p v-if="e.files && e.total_bytes" class="gg-value soft">
-				{{ utils.fmtBytes(e.total_bytes) }}
+			<p v-if="e.files" class="clamp" :title="fileNames(e.files)">
+				{{ fileNames(e.files) }}
 			</p>
 			<p v-if="e.text_type === 'Url' && e.text_payload" class="clip">
-				<a class="link" @click="openUrl(e.text_payload)">{{ e.text_payload }}</a>
+				<a class="link" :title="e.text_payload" @click="openUrl(e.text_payload)">{{ e.text_payload }}</a>
 			</p>
 			<p v-else-if="e.text_payload" class="copyable history-text">
 				{{ e.text_payload }}
@@ -90,9 +91,6 @@ function failure(e: HistoryEntry): string {
 				</button>
 				<button v-if="e.text_payload" class="gg-btn" @click="copyText(e.text_payload)">
 					{{ t('copy') }}
-				</button>
-				<button class="gg-btn ghost" @click="removeHistory(e.key)">
-					{{ t('remove') }}
 				</button>
 			</div>
 		</article>

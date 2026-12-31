@@ -1,35 +1,25 @@
 <script setup lang="ts">
-import { PropType } from 'vue';
-import { TauriVM } from '../vue_lib/helper/ParamsHelper';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { t } from '../i18n';
 import PixelIcon from '../ui/PixelIcon.vue';
-
-defineProps({
-	vm: {
-		type: Object as PropType<TauriVM>,
-		required: true
-	}
-});
 
 const emit = defineEmits(['openSettings', 'openHistory']);
 </script>
 
 <template>
-	<header class="gg-bar">
-		<div class="grow">
-			<img src="/icon.png" alt="" width="28" height="28">
-			<h1 class="small gg-name">
-				Open QuickShare
-			</h1>
-		</div>
-		<div>
-			<span class="gg-value clip" :title="t('device_name')">{{ vm.hostname }}</span>
-			<button class="gg-iconbtn" :title="t('history')" :aria-label="t('history')" @click="emit('openHistory')">
-				<PixelIcon name="clock" />
-			</button>
-			<button class="gg-iconbtn" :title="t('settings')" :aria-label="t('settings')" @click="emit('openSettings')">
-				<PixelIcon name="gear" />
-			</button>
-		</div>
+	<header class="gg-bar" data-tauri-drag-region>
+		<img src="/icon.png" alt="" width="20" height="20">
+		<h1 class="small gg-name" data-tauri-drag-region>
+			Open QuickShare
+		</h1>
+		<button class="gg-iconbtn" :title="t('history')" :aria-label="t('history')" @click="emit('openHistory')">
+			<PixelIcon name="clock" />
+		</button>
+		<button class="gg-iconbtn" :title="t('settings')" :aria-label="t('settings')" @click="emit('openSettings')">
+			<PixelIcon name="gear" />
+		</button>
+		<button class="gg-iconbtn" :title="t('close')" :aria-label="t('close')" @click="getCurrentWindow().close()">
+			<PixelIcon name="close" />
+		</button>
 	</header>
 </template>

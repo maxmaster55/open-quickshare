@@ -270,6 +270,13 @@ choose **Send via Quick Share**. The app adds this entry for your user on start 
 it pointed at the installed binary or AppImage; turn it off in Settings. From a terminal:
 `open-quickshare --send <file>…` for the deb/rpm, or `open-quickshare_*.AppImage --send /absolute/path…`.
 
+**From a bar or a key:** the app runs once. Starting it again brings its window up, and
+`open-quickshare --toggle` also hides the window when it is the one in use.
+
+**Your own look:** `~/.config/open-quickshare/look.css`, if there is one, is applied over the
+app's styles, and read again whenever the window gets the focus. Colours and type are the
+variables of `kit/web/tokens.css` in the design system.
+
 <details>
 <summary>Build from source</summary>
 

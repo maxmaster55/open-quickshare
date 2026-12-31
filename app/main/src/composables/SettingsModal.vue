@@ -57,53 +57,52 @@ const switches = computed(() => [
 
 <template>
 	<ModalDialog v-if="vm.settingsOpen" :title="t('settings')" @close="emit('close')">
-		<label class="stack small">
-			<span class="gg-name">{{ t('device_name') }}</span>
-			<input
-				type="text" class="gg-input" :value="vm.hostname" :placeholder="t('device_name')"
-				@change="(e) => utils.setDeviceName(vm, (e.target as HTMLInputElement).value)">
+		<div class="stack small">
+			<label class="switch-row">
+				<span class="gg-name">{{ t('device_name') }}</span>
+				<input
+					type="text" class="gg-input" :value="vm.hostname" :placeholder="t('device_name')"
+					@change="(e) => utils.setDeviceName(vm, (e.target as HTMLInputElement).value)">
+			</label>
 			<span class="dim">{{ t('device_name_hint') }}</span>
-		</label>
-
-		<label class="stack small">
-			<span class="gg-name">{{ t('language') }}</span>
-			<select
-				class="gg-input" :value="languageSetting"
-				@change="(e) => utils.setLanguage(vm, (e.target as HTMLSelectElement).value)">
-				<option value="system">
-					{{ t('language_system') }}
-				</option>
-				<option v-for="(name, tag) in languages" :key="tag" :value="tag">
-					{{ name }}
-				</option>
-			</select>
-			<span class="dim">{{ t('language_hint') }}</span>
-		</label>
-
-		<div class="switch-row">
-			<div class="stack small">
-				<span class="gg-name">{{ t('download_folder') }}</span>
-				<span class="dim">{{ t('download_folder_hint') }}</span>
-				<span class="clip">{{ vm.downloadPath ?? t('download_folder_default') }}</span>
-			</div>
-			<button class="gg-iconbtn" :title="t('download_folder')" :aria-label="t('download_folder')" @click="openDownloadPicker()">
-				<PixelIcon name="folder" />
-			</button>
 		</div>
 
-		<hr class="gg-divider">
+		<div class="stack small">
+			<label class="switch-row">
+				<span class="gg-name">{{ t('language') }}</span>
+				<select
+					class="gg-input" :value="languageSetting"
+					@change="(e) => utils.setLanguage(vm, (e.target as HTMLSelectElement).value)">
+					<option value="system">
+						{{ t('language_system') }}
+					</option>
+					<option v-for="(name, tag) in languages" :key="tag" :value="tag">
+						{{ name }}
+					</option>
+				</select>
+			</label>
+			<span class="dim">{{ t('language_hint') }}</span>
+		</div>
+
+		<div class="stack small">
+			<div class="switch-row" :title="t('download_folder_hint')">
+				<span class="gg-name">{{ t('download_folder') }}</span>
+				<button class="gg-iconbtn" :aria-label="t('download_folder')" @click="openDownloadPicker()">
+					<PixelIcon name="folder" />
+				</button>
+			</div>
+			<span class="dim clip" :title="vm.downloadPath">{{ vm.downloadPath ?? t('download_folder_default') }}</span>
+		</div>
 
 		<SwitchRow
 			v-for="s in switches" :key="s.key" :label="t(s.key)" :hint="t(`${s.key}_hint`)"
 			:on="s.on" @toggle="s.toggle()" />
 
-		<hr class="gg-divider">
-
 		<div class="stack small">
 			<span class="gg-name">{{ t('trusted_devices') }}</span>
 			<span class="dim">{{ t(trusted.length ? 'trusted_hint' : 'trusted_none') }}</span>
 			<div v-for="device in trusted" :key="device" class="switch-row">
-				<span class="clip">{{ device }}</span>
+				<span class="clip" :title="device">{{ device }}</span>
 				<button class="gg-iconbtn" :title="t('remove')" :aria-label="t('remove')" @click="dropTrusted(device)">
 					<PixelIcon name="close" />
 				</button>

@@ -51,7 +51,6 @@
   "open_error": "Couldn't open that",
   "nothing_to_retry": "Nothing to retry — paste or drop the files again",
 
-  "ready_receive_send": "Ready to receive / send",
   "nearby_devices": "Nearby devices",
   "drop_files": "Drop files to send",
   "paste_hint": "or press Ctrl+V to paste files or text",

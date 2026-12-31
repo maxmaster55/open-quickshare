@@ -2,17 +2,23 @@
 import { OutboundPayload } from '@martichou/core_lib/bindings/OutboundPayload';
 import { TauriVM } from '../vue_lib/helper/ParamsHelper';
 import { PropType } from 'vue';
+import { DisplayedItem } from '../vue_lib';
 import { t } from '../i18n';
+import { deviceIcon } from '../ui/icons';
 import PixelIcon from '../ui/PixelIcon.vue';
 
 const props = defineProps({
 	vm: {
 		type: Object as PropType<TauriVM>,
 		required: true
+	},
+	devices: {
+		type: Array as PropType<DisplayedItem[]>,
+		required: true
 	}
 });
 
-const emits = defineEmits(['outboundPayload', 'discoveryRunning']);
+const emits = defineEmits(['outboundPayload', 'discoveryRunning', 'send']);
 
 function openFilePicker() {
 	props.vm.dialogOpen({
@@ -45,15 +51,25 @@ function openFilePicker() {
 </script>
 
 <template>
-	<h2 v-if="!vm.displayedIsEmpty" class="gg-label">
-		{{ t('nearby_devices') }}
-	</h2>
-	<div v-else-if="vm.outboundPayload" class="gg-empty small">
-		{{ t('ready_receive_send') }}
-		<div class="gg-spinner">
-			<i v-for="n in 8" :key="n" />
-		</div>
-	</div>
+	<section v-if="vm.outboundPayload" class="nearby small">
+		<header class="section">
+			<h2 class="gg-name">
+				{{ t('nearby_devices') }}
+			</h2>
+			<span class="gg-spinner"><i v-for="n in 8" :key="n" /></span>
+		</header>
+		<button
+			v-for="device in devices" :key="device.id" class="gg-row" :aria-busy="device.connecting"
+			@click="emits('send', device.id)">
+			<PixelIcon :name="deviceIcon(device.deviceType)" />
+			<span class="grow clip" :title="device.name">{{ device.name === 'Unknown' ? t('unknown_device') : device.name }}</span>
+			<span v-if="device.connecting">{{ t('connecting') }}</span>
+			<PixelIcon v-else name="send" />
+		</button>
+		<p v-if="vm.displayedIsEmpty" class="dim">
+			{{ t('sharing_hint') }}
+		</p>
+	</section>
 	<div v-else class="gg-dropzone small" :class="{ over: vm.isDragHovering }">
 		<PixelIcon name="send" />
 		<span class="gg-name">{{ t('drop_files') }}</span>

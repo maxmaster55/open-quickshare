@@ -5,6 +5,7 @@ import { createPinia } from 'pinia'
 import './assets/app.css'
 
 import App from './App.vue'
+import { applyLook } from './look'
 
 if (import.meta.env.DEV) {
 	devtools.connect('http://localhost', 8098)
@@ -15,4 +16,7 @@ const app = createApp(App)
 
 app.use(pinia);
 
-app.mount('#app')
+window.addEventListener('focus', applyLook);
+applyLook()
+	.catch((e) => console.error('look: could not load', e))
+	.finally(() => app.mount('#app'));

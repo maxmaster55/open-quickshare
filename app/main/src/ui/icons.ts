@@ -1,3 +1,4 @@
+import { DeviceType } from '@martichou/core_lib/bindings/DeviceType';
 import kit from '@glowgrid/kit/icons/icons.json';
 
 // Icons the Glowgrid kit does not have, in its format: seven rows of seven
@@ -18,4 +19,13 @@ export function iconPath(name: IconName): string {
 	return icons[name]
 		.flatMap((row, y) => [...row].map((cell, x) => cell === '1' ? `M${x} ${y}h1v1h-1z` : ''))
 		.join('');
+}
+
+export function deviceIcon(type: DeviceType): IconName {
+	switch (type) {
+	case 'Laptop': return 'laptop';
+	case 'Phone': return 'phone';
+	case 'Tablet': return 'tablet';
+	default: return 'question';
+	}
 }

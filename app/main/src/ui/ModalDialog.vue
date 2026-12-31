@@ -17,8 +17,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey));
 	<div class="gg-scrim" @click.self="emit('close')">
 		<div class="gg-dialog gg-m-appear" role="dialog" aria-modal="true" :aria-label="title">
 			<header>
-				<h2 class="gg-display grow">
-					{{ title }}
+				<h2 class="small gg-name">
+					<span class="clip">{{ title }}</span>
 				</h2>
 				<slot name="actions" />
 				<button class="gg-iconbtn" :title="t('close')" :aria-label="t('close')" @click="emit('close')">

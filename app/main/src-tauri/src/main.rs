@@ -88,10 +88,12 @@ async fn run() -> Result<(), anyhow::Error> {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             trace!("tauri_plugin_single_instance: instance already running");
+            let toggle = argv.iter().any(|arg| arg == "--toggle");
             // `open-quickshare --send <files>` from the file manager while
             // we're already running: hand the files to this instance.
             match integration::parse_send_args(argv, std::path::Path::new(&cwd)) {
                 Some(files) => integration::queue_send(app, files),
+                None if toggle => toggle_main_window(app),
                 None => open_main_window(app),
             }
         }))
@@ -104,6 +106,7 @@ async fn run() -> Result<(), anyhow::Error> {
             cmds::start_discovery,
             cmds::stop_discovery,
             cmds::get_hostname,
+            cmds::get_look,
             cmds::open_path,
             cmds::get_device_name,
             cmds::set_device_name,
@@ -415,12 +418,31 @@ fn rs2js_endpointinfo(message: EndpointInfo, manager: &AppHandle) {
 
 fn open_main_window(app_handle: &AppHandle) {
     if let Some(webview_window) = app_handle.get_webview_window("main") {
+        // Wayland compositors may refuse the focus to a window that is already
+        // open, perhaps on another workspace. A window that opens gets it.
+        if webview_window.is_visible().unwrap_or(false)
+            && !webview_window.is_focused().unwrap_or(false)
+        {
+            let _ = webview_window.hide();
+        }
         let _ = webview_window.show();
+        let _ = webview_window.unminimize();
         let _ = webview_window.set_focus();
         return;
     }
 
     warn!("open_main_window: no main window found");
+}
+
+/// `--toggle`, for a click on a bar's icon: the window comes up, or goes away
+/// when it is the one in use.
+fn toggle_main_window(app_handle: &AppHandle) {
+    match app_handle.get_webview_window("main") {
+        Some(w) if w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) => {
+            let _ = w.hide();
+        }
+        _ => open_main_window(app_handle),
+    }
 }
 
 fn kill_app(app_handle: &AppHandle) {

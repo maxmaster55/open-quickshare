@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { TauriVM } from '../vue_lib/helper/ParamsHelper';
 import { computed, PropType } from 'vue';
+import { fileNames } from '../vue_lib/transfer';
 import { t } from '../i18n';
 import SwitchRow from '../ui/SwitchRow.vue';
-import PixelIcon from '../ui/PixelIcon.vue';
 
 const props = defineProps({
 	vm: {
@@ -14,6 +14,7 @@ const props = defineProps({
 
 const emits = defineEmits(['invertVisibility', 'clearSending']);
 
+const files = computed(() => fileNames(props.vm.outboundPayload?.Files));
 const visibility = computed(() => ({
 	Visible: { label: t('always_visible'), text: t('visible_desc') },
 	Invisible: { label: t('hidden_from_everyone'), text: t('hidden_desc') },
@@ -24,20 +25,19 @@ const visibility = computed(() => ({
 <template>
 	<aside v-if="vm.outboundPayload === undefined" class="side">
 		<SwitchRow
-			:label="visibility.label" :hint="visibility.text" :on="vm.visibility !== 'Invisible'" :disabled="vm.visibility === 'Temporarily'"
+			:label="visibility.label" :note="vm.hostname" :hint="visibility.text"
+			:on="vm.visibility !== 'Invisible'" :disabled="vm.visibility === 'Temporarily'"
 			@toggle="emits('invertVisibility')" />
 	</aside>
-	<aside v-else class="side">
-		<span class="gg-label accent">{{ t('sharing_files', { count: vm.outboundPayload.Files.length }) }}</span>
-		<div v-for="f in vm.outboundPayload.Files" :key="f" class="small switch-row">
-			<PixelIcon name="file" />
-			<span class="clip grow" :title="f">{{ f.split('/').pop() }}</span>
+	<aside v-else class="side small">
+		<div class="switch-row">
+			<span class="gg-name accent">{{ t('sharing_files', { count: vm.outboundPayload.Files.length }) }}</span>
+			<button class="gg-btn" @click="emits('clearSending')">
+				{{ t('cancel') }}
+			</button>
 		</div>
-		<p class="small dim">
-			{{ t('sharing_hint') }}
+		<p class="clip" :title="files">
+			{{ files }}
 		</p>
-		<button class="gg-btn" @click="emits('clearSending')">
-			{{ t('cancel') }}
-		</button>
 	</aside>
 </template>

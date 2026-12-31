@@ -6,17 +6,14 @@
 			v-if="historyOpen" :enabled="keepHistory" :open-url="openUrl" :copy-text="writeToClipboard"
 			@close="historyOpen = false" />
 
-		<Heading :vm="vm" @open-settings="settingsOpen = true" @open-history="historyOpen = true" />
+		<Heading @open-settings="settingsOpen = true" @open-history="historyOpen = true" />
 
 		<SideMenu :vm="vm" @invert-visibility="invertVisibility(vm)" @clear-sending="clearSending(vm)" />
 
 		<main class="main">
-			<ContentStatus :vm="vm" @outbound-payload="(el: OutboundPayload) => outboundPayload = el" @discovery-running="discoveryRunning = true;" />
-
 			<TransferCard
-				v-for="item in displayedItems" :key="item.id" :item="item" :speed="rates[item.id]?.speed"
+				v-for="item in transfers" :key="item.id" :item="item" :speed="rates[item.id]?.speed"
 				:can-retry="canRetry(item)" :handshake-drop="handshakeDrops.has(item.id)"
-				@send="sendInfo(vm, item.id)"
 				@accept="(always: boolean) => acceptTransfer(item, always)"
 				@decline="sendCmd(vm, item.id, 'RejectTransfer')"
 				@cancel="sendCmd(vm, item.id, 'CancelTransfer')"
@@ -24,6 +21,10 @@
 				@clear="removeRequest(vm, item.id)"
 				@open="openUrl"
 				@copy="writeToClipboard" />
+
+			<ContentStatus
+				:vm="vm" :devices="nearby" @send="(id: string) => sendInfo(vm, id)"
+				@outbound-payload="(el: OutboundPayload) => outboundPayload = el" @discovery-running="discoveryRunning = true;" />
 		</main>
 	</div>
 </template>
@@ -325,6 +326,12 @@ export default {
 		},
 		displayedItems(): Array<DisplayedItem> {
 			return this._displayedItems(this);
+		},
+		transfers(): Array<DisplayedItem> {
+			return this.displayedItems.filter((item) => !item.endpoint);
+		},
+		nearby(): Array<DisplayedItem> {
+			return this.displayedItems.filter((item) => item.endpoint);
 		}
 	},
 
